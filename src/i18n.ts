@@ -132,8 +132,8 @@ const messages = {
   noMatch: ['No matches fit these filters', '没有符合条件的比赛'],
   noneFound: ['No results found', '未找到结果'],
   capped: [
-    'Showing up to 200 matches for this UTC day. Open a league to request that competition separately.',
-    '当前 UTC 日最多显示 200 场。可进入联赛单独查询该日赛程。',
+    'A daily response reached the 200-match limit. Some matches may be missing. Open a league to check its schedule.',
+    '部分赛程已达到接口单日 200 场上限，可能有遗漏。可进入联赛单独查询。',
   ],
   more: ['Show more', '显示更多'],
   switchLang: ['切换为中文', 'Switch to English'],
@@ -145,7 +145,8 @@ const messages = {
   notFound: ['Page not found', '页面不存在'],
   back: ['Back to scores', '返回比分'],
   skip: ['Skip to content', '跳转到内容'],
-  timeZone: ['Match dates and kick-off times are in UTC.', '比赛日期和开球时间均为 UTC。'],
+  timeZone: ['Match times by IP', '比赛时间按 IP 所在时区显示'],
+  deviceTime: ['Match times by device', '比赛时间按设备时区显示'],
   chooseLeague: ['Choose a league', '选择联赛'],
   unavailable: ['Unavailable', '暂无'],
   show: ['Show', '展开'],
@@ -161,23 +162,37 @@ export const translator =
   (lang: Lang): Translate =>
   (key) =>
     messages[key]?.[lang === 'zh' ? 1 : 0] || messages[key]?.[0] || '—'
-export function formatDay(day: string, lang: Lang, withYear = false) {
+// An input calendar date already represents a local day. Only instants need conversion.
+export function formatDay(day: string, lang: Lang, withYear = false, zone = 'UTC') {
   if (!day || !Number.isFinite(Date.parse(day))) return '—'
   return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: withYear ? 'numeric' : undefined,
-    timeZone: 'UTC',
+    timeZone: day.length === 10 ? 'UTC' : zone,
   }).format(new Date(day))
 }
-export function time(iso: string) {
-  return iso ? iso.slice(11, 16) : '—'
+const clocks = new Map<string, Intl.DateTimeFormat>()
+export function time(iso: string, zone: string) {
+  if (!iso || !Number.isFinite(Date.parse(iso))) return '—'
+  let clock = clocks.get(zone)
+  if (!clock) {
+    clock = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: zone,
+    })
+    clocks.set(zone, clock)
+  }
+  return clock.format(new Date(iso))
 }
-export function refreshTime(timestamp: number, lang: Lang, full = false) {
+export function refreshTime(timestamp: number, lang: Lang, zone: string, full = false) {
   return new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    timeZone: zone,
     hourCycle: 'h23',
     ...(full ? { month: 'short', day: 'numeric' } : {}),
   }).format(timestamp)

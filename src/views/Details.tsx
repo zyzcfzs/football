@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ArrowLeftRight, Timer, Goal, MapPin, UserRound, Flag } from 'lucide-react'
 import { useApp } from '../state'
 import { gameQuery, teamQuery } from '../api/endpoints'
@@ -103,7 +104,11 @@ function Stats({ game }: { game: Game }) {
   )
 }
 function Report({ game: g }: { game: Game }) {
-  const { t, lang } = useApp()
+  const {
+    t,
+    lang,
+    route: { zone },
+  } = useApp()
   const sides = (['home', 'away'] as const).filter(
     (s) => g.lineups[s].starting.length || g.lineups[s].subs.length,
   )
@@ -114,7 +119,7 @@ function Report({ game: g }: { game: Game }) {
         {g.time && (
           <span>
             <Timer size={16} />
-            {formatDay(g.time, lang, true)} · {time(g.time)} UTC
+            {formatDay(g.time, lang, true, zone)} · {time(g.time, zone)} {zone}
           </span>
         )}
         {g.half && (
@@ -185,8 +190,12 @@ function Report({ game: g }: { game: Game }) {
   )
 }
 export function MatchView() {
-  const { t, route } = useApp()
+  const { t, route, upgradeMatchDate } = useApp()
   const feed = useFeed(gameQuery(route.key))
+  const instant = feed.data?.time
+  useEffect(() => {
+    if (instant && !feed.loading) upgradeMatchDate(route.key, instant)
+  }, [instant, feed.loading, route.key, upgradeMatchDate])
   return (
     <div className="narrow">
       <div className="bar">

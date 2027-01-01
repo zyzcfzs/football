@@ -3,8 +3,7 @@ import { SlidersHorizontal, Star, Search } from 'lucide-react'
 import { useApp } from '../state'
 import { order, matchesText, type Match } from '../data'
 import { change, link } from '../router'
-import { dayQuery, liveQuery } from '../api/endpoints'
-import { useFeed } from '../api/useFeed'
+import { useFixtures } from '../api/useFixtures'
 import { DatePicker, Empty, Notice, Sync } from '../components/common'
 import { Hero, MatchList } from '../components/Scores'
 import { Sidebar } from '../components/Tables'
@@ -16,7 +15,7 @@ const fits = (m: Match, s: Tab) =>
 export default function Board() {
   const { t, route, has } = useApp()
   const live = route.page === 'live'
-  const feed = useFeed(live ? liveQuery : dayQuery(route.day))
+  const feed = useFixtures(route)
   const params = route.params
   const country = params.get('country') || '',
     competition = params.get('competition') || '',
@@ -148,7 +147,7 @@ export default function Board() {
           </div>
         )}
         <Notice feed={feed} />
-        {!live && feed.data && feed.data.count >= 200 && (
+        {feed.capped && (
           <a className="cap" href={link('leagues', '', { date: route.day })}>
             {t('capped')}
           </a>

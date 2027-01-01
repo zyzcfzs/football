@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../state'
 import { featuredLeagues, type Entity } from '../data'
-import { dayQuery } from '../api/endpoints'
-import { useFeed } from '../api/useFeed'
+import { useFixtures } from '../api/useFixtures'
 import { change } from '../router'
 import { Back, Crest, DatePicker, Empty, Favorite, Notice, Share, Sync } from '../components/common'
 import { Leaders, Standings } from '../components/Tables'
@@ -13,7 +12,7 @@ export default function League() {
   const slug = route.key
   const tab = route.params.get('tab')
   const view = tab === 'standings' || tab === 'leaders' ? tab : 'schedule'
-  const feed = useFeed(dayQuery(route.day, slug), view === 'schedule')
+  const feed = useFixtures(route, slug, view === 'schedule')
   const matches = feed.data?.matches ?? []
   const [identity, remember] = useState<Entity>()
   const info = matches[0]?.league || identity || featuredLeagues.find((l) => l.key === slug)
@@ -45,6 +44,7 @@ export default function League() {
             <Sync feed={feed} />
           </div>
           <Notice feed={feed} />
+          {feed.capped && <p className="cap">{t('capped')}</p>}
           {feed.data &&
             (matches.length ? (
               <div className="panel">

@@ -3,11 +3,16 @@ import { ChevronLeft, ChevronRight, ChevronDown, ArrowRight, Trophy } from 'luci
 import { useApp } from '../state'
 import { formatDay, minute, time } from '../i18n'
 import { matchItem, today, type Match } from '../data'
+import { localDay, offsetLabel } from '../timezone'
 import { link } from '../router'
 import { Crest, EntityLink, Favorite } from './common'
 
 function Phase({ m, hero = false }: { m: Match; hero?: boolean }) {
-  const { t, lang } = useApp()
+  const {
+    t,
+    lang,
+    route: { zone },
+  } = useApp()
   if (m.status === 'live')
     return (
       <span className="phase live">
@@ -19,7 +24,8 @@ function Phase({ m, hero = false }: { m: Match; hero?: boolean }) {
   if (hero && m.status === 'upcoming')
     return (
       <span className="phase">
-        {m.time.slice(0, 10) === today() ? t('today') : formatDay(m.time, lang)} · UTC
+        {localDay(m.time, zone) === today(zone) ? t('today') : formatDay(m.time, lang, false, zone)} ·{' '}
+        {offsetLabel(m.time, zone)}
       </span>
     )
   return <span className={'phase ' + m.status}>{t(m.status === 'finished' && hero ? 'ft' : m.status)}</span>
@@ -35,7 +41,11 @@ function MatchTarget({ m, children, className }: { m: Match; children: ReactNode
 }
 
 export function Hero({ list, detail = false }: { list: Match[]; detail?: boolean }) {
-  const { t, lang } = useApp()
+  const {
+    t,
+    lang,
+    route: { zone },
+  } = useApp()
   const [index, setIndex] = useState(0)
   const slide = index % list.length
   const m = list[slide]
@@ -61,13 +71,21 @@ export function Hero({ list, detail = false }: { list: Match[]; detail?: boolean
       {team('home')}
       <div className="hero-score">
         <Phase m={m} hero />
-        <b>{m.status === 'upcoming' ? time(m.time) : m.score || '–'}</b>
+        <b>{m.status === 'upcoming' ? time(m.time, zone) : m.score || '–'}</b>
         {m.pens ? (
           <small>
             {t('penalties')} {m.pens}
           </small>
         ) : detail ? (
-          <small>{m.time ? formatDay(m.time, lang) + ' · ' + time(m.time) + ' UTC' : '—'}</small>
+          <small>
+            {m.time
+              ? formatDay(m.time, lang, false, zone) +
+                ' · ' +
+                time(m.time, zone) +
+                ' ' +
+                offsetLabel(m.time, zone)
+              : '—'}
+          </small>
         ) : m.id ? (
           <span className="detail-link">
             {t('details')}
@@ -81,7 +99,7 @@ export function Hero({ list, detail = false }: { list: Match[]; detail?: boolean
   return (
     <section className={'hero' + (detail ? ' single' : '')} aria-label={t(detail ? 'match' : 'featured')}>
       <div className="hero-top">
-        <EntityLink kind="league" value={m.league} date={m.time.slice(0, 10)}>
+        <EntityLink kind="league" value={m.league} date={localDay(m.time, zone)}>
           <Trophy size={15} />
           {m.league.name || '—'}
         </EntityLink>
@@ -128,7 +146,11 @@ export function Hero({ list, detail = false }: { list: Match[]; detail?: boolean
   )
 }
 export function MatchRow({ m, dated = false }: { m: Match; dated?: boolean }) {
-  const { lang, t } = useApp()
+  const {
+    lang,
+    t,
+    route: { zone },
+  } = useApp()
   const mobileScore = (side: number) => (
     <b className="mobile-goal">
       {m.score.split(' – ')[side] || '–'}
@@ -139,8 +161,12 @@ export function MatchRow({ m, dated = false }: { m: Match; dated?: boolean }) {
     <div className={'match-row ' + m.status}>
       <MatchTarget m={m} className="row-link">
         <span className="timing">
-          <time dateTime={m.time}>{dated ? formatDay(m.time, lang) : time(m.time)}</time>
-          {dated && m.status === 'upcoming' ? <span className="phase">{time(m.time)}</span> : <Phase m={m} />}
+          <time dateTime={m.time}>{dated ? formatDay(m.time, lang, false, zone) : time(m.time, zone)}</time>
+          {dated && m.status === 'upcoming' ? (
+            <span className="phase">{time(m.time, zone)}</span>
+          ) : (
+            <Phase m={m} />
+          )}
         </span>
         <span className="home club">
           {mobileScore(0)}
@@ -172,7 +198,12 @@ function LeagueGroup({ matches }: { matches: Match[] }) {
   return (
     <section className="panel group">
       <div className="group-top">
-        <EntityLink kind="league" value={l} date={route.day} className="league-name">
+        <EntityLink
+          kind="league"
+          value={l}
+          date={route.page === 'live' ? localDay(matches[0].time, route.zone) : route.day}
+          className="league-name"
+        >
           <Crest src={l.logo} size={24} />
           <strong>{l.name || '—'}</strong>
           {l.country && <span>{l.country}</span>}

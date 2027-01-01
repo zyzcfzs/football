@@ -1,3 +1,5 @@
+import { localDay } from './timezone'
+
 export const statuses = [
   'live',
   'upcoming',
@@ -80,7 +82,8 @@ export const featuredLeagues = [
   ['fifa-world-cup', 'FIFA World Cup'],
 ].map(([key, name]) => ({ key, name, logo: '', country: '' }))
 
-export const today = () => new Date().toISOString().slice(0, 10)
+// SportScore's day queries and cache freshness use UTC. UI callers pass the visitor's zone.
+export const today = (zone = 'UTC') => localDay(Date.now(), zone)
 export const shift = (day: string, n: number) =>
   new Date(Date.parse(day) + 86400000 * n).toISOString().slice(0, 10)
 export const validDay = (day: string) =>
@@ -95,7 +98,7 @@ export const matchItem = (m: Match): Item => ({
   key: m.id,
   name: [m.home.name || '—', m.away.name || '—'].join(' – '),
   logo: m.league.logo,
-  date: m.time.slice(0, 10),
+  date: m.time,
 })
 export const folded = (s: string) =>
   s

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { type Lang, translator, type Translate } from './i18n'
 import { type Item, type Kind, validKey } from './data'
 import { useRoute, type Route } from './router'
@@ -33,6 +33,7 @@ type Context = {
   notify: (message: string) => void
   has: (kind: Kind, key: string) => boolean
   toggle: (item: Item) => void
+  upgradeMatchDate: (id: string, instant: string) => void
 }
 const AppContext = createContext<Context | null>(null)
 export function useApp() {
@@ -53,6 +54,18 @@ export function Provider({ children }: { children: ReactNode }) {
     put(list)
     notify(t(set('stars', list) ? (was ? 'removed' : 'saved') : 'session'))
   }
+  // Earlier favorites only stored a UTC date. Upgrade from a real detail response
+  // when opened, without requesting each favorite or assuming a kick-off hour.
+  const upgradeMatchDate = useCallback(
+    (id: string, instant: string) => {
+      const old = items.find((item) => item.kind === 'match' && item.key === id)
+      if (!old || (old.date && old.date.length > 10)) return
+      const updated = items.map((item) => (item === old ? { ...item, date: instant } : item))
+      put(updated)
+      set('stars', updated)
+    },
+    [items],
+  )
   function flipLang() {
     const next = lang === 'zh' ? 'en' : 'zh'
     apply(next)
@@ -80,7 +93,9 @@ export function Provider({ children }: { children: ReactNode }) {
     }
   }, [toast])
   return (
-    <AppContext.Provider value={{ route, lang, t, dark, items, flipLang, flipTheme, has, toggle, notify }}>
+    <AppContext.Provider
+      value={{ route, lang, t, dark, items, flipLang, flipTheme, has, toggle, notify, upgradeMatchDate }}
+    >
       {children}
       <div role="status" className={toast ? 'toast' : ''}>
         {toast}

@@ -47,7 +47,9 @@ function App() {
       </main>
       <footer className="wrap">
         <Credit />
-        <span>{t('timeZone')}</span>
+        <span>
+          {t(route.fromIP ? 'timeZone' : 'deviceTime')} · {route.zone}
+        </span>
       </footer>
     </>
   )

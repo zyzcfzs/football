@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Search, Star } from 'lucide-react'
 import { useApp } from '../state'
 import { featuredLeagues, folded, order, type Entity } from '../data'
-import { dayQuery } from '../api/endpoints'
-import { useFeed } from '../api/useFeed'
+import { useFixtures } from '../api/useFixtures'
 import { DatePicker, Directory, Empty, Notice, Sync } from '../components/common'
 
 export function Favorites() {
@@ -40,7 +39,7 @@ export function Favorites() {
 export function Leagues() {
   const { t, route } = useApp()
   const [query, search] = useState('')
-  const feed = useFeed(dayQuery(route.day))
+  const feed = useFixtures(route)
   const leagues = new Map<string, Entity>()
   for (const m of (feed.data?.matches || []).slice().sort(order))
     if (m.league.key) leagues.set(m.league.key, m.league)
@@ -71,6 +70,7 @@ export function Leagues() {
           <Sync feed={feed} />
         </div>
         <Notice feed={feed} />
+        {feed.capped && <p className="cap">{t('capped')}</p>}
         {feed.data &&
           (group([...leagues.values()]).length ? (
             <Directory date={route.day} entries={group([...leagues.values()])} />

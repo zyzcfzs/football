@@ -120,7 +120,7 @@ export function EntityLink({
   )
 }
 export function Directory({ entries, date }: { entries: Item[]; date?: string }) {
-  const { lang } = useApp()
+  const { lang, route } = useApp()
   return (
     <div className="directory">
       {entries.map((item) => (
@@ -130,7 +130,11 @@ export function Directory({ entries, date }: { entries: Item[]; date?: string })
             <span>
               {item.name || item.key}
               {(item.country || item.date) && (
-                <small>{item.date ? formatDay(item.date, lang, true) : item.country}</small>
+                <small>
+                  {item.date
+                    ? formatDay(item.date, lang, true, route.zone) + (item.date.length === 10 ? ' UTC' : '')
+                    : item.country}
+                </small>
               )}
             </span>
           </a>
@@ -143,16 +147,23 @@ export function Directory({ entries, date }: { entries: Item[]; date?: string })
 export function DatePicker() {
   const { route, t, lang } = useApp()
   const day = route.day
+  const currentDay = today(route.zone)
   function go(date: string) {
     if (validDay(date))
-      change(route, { date: date === today() ? '' : date, competition: '', country: '', status: '', q: '' })
+      change(route, {
+        date: date === currentDay ? '' : date,
+        competition: '',
+        country: '',
+        status: '',
+        q: '',
+      })
   }
   const tag =
-    day === today()
+    day === currentDay
       ? t('today')
-      : day === shift(today(), -1)
+      : day === shift(currentDay, -1)
         ? t('yesterday')
-        : day === shift(today(), 1)
+        : day === shift(currentDay, 1)
           ? t('tomorrow')
           : ''
   return (
@@ -193,8 +204,8 @@ export function DatePicker() {
       >
         <ChevronRight size={18} />
       </button>
-      {day !== today() && (
-        <button className="jump" onClick={() => go(today())}>
+      {day !== currentDay && (
+        <button className="jump" onClick={() => go(currentDay)}>
           {t('today')}
         </button>
       )}
@@ -202,7 +213,7 @@ export function DatePicker() {
   )
 }
 export function Sync({ feed, compact = false }: { feed: FeedState; compact?: boolean }) {
-  const { t, lang } = useApp()
+  const { t, lang, route } = useApp()
   return (
     <div className={'sync' + (compact ? ' compact' : '')}>
       <span role="status">
@@ -211,7 +222,7 @@ export function Sync({ feed, compact = false }: { feed: FeedState; compact?: boo
         ) : feed.time ? (
           <>
             {feed.error ? t('stale') : feed.cached ? t('cached') : t('updated')}{' '}
-            {refreshTime(feed.time, lang, !!feed.error)}
+            {refreshTime(feed.time, lang, route.zone, !!feed.error)}
           </>
         ) : null}
       </span>
@@ -239,7 +250,7 @@ export function Empty({ text, children }: { text?: string; children?: ReactNode 
   )
 }
 export function Notice({ feed }: { feed: FeedState }) {
-  const { t, lang } = useApp()
+  const { t, lang, route } = useApp()
   const err = feed.error
   if (!err)
     return feed.loading && !feed.time ? (
@@ -255,7 +266,7 @@ export function Notice({ feed }: { feed: FeedState }) {
         {t(err.kind)} {err.code && '(' + err.code + ')'}
         {err.until > 0 && (
           <small>
-            {t('resume')} {refreshTime(err.until, lang, true)}
+            {t('resume')} {refreshTime(err.until, lang, route.zone, true)}
           </small>
         )}
       </span>
